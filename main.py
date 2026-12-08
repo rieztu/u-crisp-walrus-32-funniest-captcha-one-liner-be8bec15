@@ -53,11 +53,22 @@ def validate(line):
 def main():
     validate(LINE)
     out_dir = resolve_output_dir()
+    if not os.path.isdir(out_dir):
+        raise NotADirectoryError(
+            "output directory does not exist: %r" % out_dir
+        )
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(LINE + "\n")
     os.chmod(path, 0o644)
+    # Read the file back and confirm what landed is exactly the entry:
+    # a partial write or an encoding surprise must fail loudly instead
+    # of silently submitting a corrupted line.
+    with open(path, "r", encoding="utf-8", newline="") as handle:
+        written = handle.read()
+    if written != LINE + "\n":
+        raise ValueError("entry.txt does not match the entry line")
 
 
 if __name__ == "__main__":
